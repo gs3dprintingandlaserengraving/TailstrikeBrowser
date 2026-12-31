@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file: blob: data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; frame-src 'self' file: blob: data:; object-src 'self' file: blob: data:;" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600&display=swap" rel="stylesheet" />
+  <title>PDF Studio — TailstrikeBrowser</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #05080f; color: #f8fafc;
+      font-family: 'Exo 2', 'Segoe UI Variable Text', system-ui, sans-serif;
+      display: flex; flex-direction: column;
+    }
+    .topbar {
+      height: 48px; padding: 0 12px; flex-shrink: 0;
+      background: linear-gradient(90deg, #07142e 0%, #0b2458 55%, #062834 100%);
+      border-bottom: 1px solid rgba(0, 245, 212, 0.4);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .brand {
+      font-size: 13px; font-weight: 600; color: #00f5d4; letter-spacing: 0.4px;
+      margin-right: 4px; white-space: nowrap;
+    }
+    .file-pill {
+      max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-size: 11.5px; color: #bfdbfe; background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 999px; padding: 3px 10px;
+    }
+    .spacer { flex: 1; }
+    .btn {
+      height: 30px; padding: 0 10px; border-radius: 7px; cursor: pointer;
+      border: 1px solid rgba(59, 130, 246, 0.42);
+      background: rgba(15, 38, 82, 0.58); color: #f8fafc;
+      font-family: inherit; font-size: 12px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: all 0.14s ease; white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: #00f5d4; background: rgba(37, 99, 235, 0.48); color: #fff;
+    }
+    .btn.active {
+      background: linear-gradient(135deg, rgba(0, 245, 212, 0.28), rgba(37, 99, 235, 0.58));
+      border-color: #00f5d4; color: #fff; box-shadow: 0 0 10px rgba(0, 245, 212, 0.28);
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, #00d4c8, #2563eb);
+      border-color: #00f5d4; color: #04131c; font-weight: 600;
+    }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+
+    .annotate-bar {
+      display: none; flex-shrink: 0; padding: 6px 12px; gap: 6px;
+      background: #081226; border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+      align-items: center; flex-wrap: wrap;
+    }
+    .annotate-bar.open { display: flex; }
+    .sep { width: 1px; height: 22px; background: rgba(147, 197, 253, 0.22); margin: 0 2px; }
+    .swatch {
+      width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent;
+      cursor: pointer; transition: transform 0.12s ease;
+    }
+    .swatch.selected { border-color: #ffffff; transform: scale(1.12); box-shadow: 0 0 8px rgba(0,245,212,0.5); }
+    .size-input { width: 72px; accent-color: #00f5d4; }
+    .note-banner {
+      padding: 5px 12px; font-size: 11px; color: #bfdbfe;
+      background: rgba(11, 36, 88, 0.55); border-bottom: 1px solid rgba(59, 130, 246, 0.2);
+      display: none; flex-shrink: 0;
+    }
+    .note-banner.open { display: block; }
+
+    .stage { flex: 1; position: relative; overflow: auto; background: #070d1a; }
+    .native-pane { width: 100%; height: 100%; display: block; }
+    .native-pane.hidden { display: none; }
+    #pdf-embed { width: 100%; height: 100%; border: none; background: #0f172a; }
+
+    .edit-pane {
+      display: none; width: 100%; min-height: 100%;
+      padding: 18px; align-items: flex-start; justify-content: center;
+    }
+    .edit-pane.open { display: flex; }
+    .canvas-wrap {
+      position: relative; background: #ffffff; border-radius: 6px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), 0 0 20px rgba(37, 99, 235, 0.25);
+    }
+    #draw-canvas { display: block; border-radius: 6px; cursor: crosshair; }
+    .empty-state {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px; color: #93c5fd;
+      background: #060d1c; text-align: center; padding: 24px;
+    }
+    .empty-state.hidden { display: none; }
+    .status-toast {
+      position: fixed; bottom: 16px; right: 18px; padding: 8px 14px; border-radius: 8px;
+      background: linear-gradient(135deg, #0b2458, #073342);
+      border: 1px solid rgba(0, 245, 212, 0.55); color: #f8fafc; font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6); opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .status-toast.visible { opacity: 1; }
+  
+    /* ===== Boosted Neon-Teal Tool Page Theme ===== */
+    body {
+      background: radial-gradient(circle at 18% 8%, rgba(0, 212, 200, 0.14), transparent 46%),
+                  radial-gradient(circle at 86% 92%, rgba(37, 99, 235, 0.12), transparent 46%),
+                  #050a14 !important;
+    }
+    header, .topbar, .toolbar {
+      background: linear-gradient(90deg, rgba(0, 212, 200, 0.12) 0%, rgba(7, 16, 30, 0.96) 65%, rgba(37, 99, 235, 0.10) 100%) !important;
+      border-bottom: 1px solid rgba(0, 229, 214, 0.36) !important;
+    }
+    button.primary, .btn-primary, .btn.primary {
+      background: rgba(0, 229, 214, 0.20) !important;
+      border-color: #00e5d6 !important;
+      color: #f0fdfa !important;
+      box-shadow: 0 0 10px rgba(0, 229, 214, 0.22) !important;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: #00e5d6 !important;
+      box-shadow: 0 0 0 2px rgba(0, 229, 214, 0.18) !important;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #050a14; }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 212, 200, 0.44); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #00e5d6; }
+
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">PDF Studio</span>
+    <span id="file-pill" class="file-pill">No PDF loaded</span>
+    <button id="btn-open" class="btn" type="button">Open PDF</button>
+    <div class="spacer"></div>
+    <button id="mode-native" class="btn active" type="button">Native View</button>
+    <button id="mode-edit" class="btn" type="button">Edit / Annotate</button>
+    <button id="btn-save-pdf" class="btn primary" type="button">Save PDF</button>
+  </header>
+
+  <div id="annotate-bar" class="annotate-bar">
+    <button class="btn tool-btn active" data-tool="pen" type="button">Pen</button>
+    <button class="btn tool-btn" data-tool="highlighter" type="button">Highlighter</button>
+    <button class="btn tool-btn" data-tool="text" type="button">Text</button>
+    <button class="btn tool-btn" data-tool="rect" type="button">Rect</button>
+    <button class="btn tool-btn" data-tool="arrow" type="button">Arrow</button>
+    <button class="btn tool-btn" data-tool="eraser" type="button">Eraser</button>
+    <span class="sep"></span>
+    <div id="swatches" style="display:flex;gap:5px;align-items:center;"></div>
+    <span class="sep"></span>
+    <label style="font-size:11px;color:#bfdbfe;display:flex;align-items:center;gap:5px;">
+      Size <input id="stroke-size" class="size-input" type="range" min="1" max="28" value="4" />
+    </label>
+    <span class="sep"></span>
+    <button id="btn-undo" class="btn" type="button">Undo</button>
+    <button id="btn-redo" class="btn" type="button">Redo</button>
+    <button id="btn-clear" class="btn" type="button">Clear</button>
+  </div>
+
+  <div id="note-banner" class="note-banner">
+    Edit / Annotate exports drawings and text onto a flattened PDF 1.4 snapshot. Switch to <strong>Native View</strong> to preserve original text selection and printing.
+  </div>
+
+  <main class="stage">
+    <div id="empty-state" class="empty-state">
+      <div style="font-size:16px;font-weight:600;color:#f8fafc;">Open a PDF to view or annotate</div>
+      <div style="font-size:12.5px;max-width:400px;">Use Native View for full Chromium PDF viewing, text selection, and printing, or switch to Edit / Annotate to draw, highlight, add text boxes, and save a new PDF.</div>
+      <button id="empty-open" class="btn primary" type="button">Choose PDF File</button>
+    </div>
+    <div id="native-pane" class="native-pane hidden">
+      <iframe id="pdf-embed" title="PDF Viewer"></iframe>
+    </div>
+    <div id="edit-pane" class="edit-pane">
+      <div class="canvas-wrap">
+        <canvas id="draw-canvas" width="816" height="1056"></canvas>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="status-toast"></div>
+
+  <script>
+    const filePill = document.getElementById('file-pill');
+    const btnOpen = document.getElementById('btn-open');
+    const emptyOpen = document.getElementById('empty-open');
+    const modeNative = document.getElementById('mode-native');
+    const modeEdit = document.getElementById('mode-edit');
+    const btnSavePdf = document.getElementById('btn-save-pdf');
+    const annotateBar = document.getElementById('annotate-bar');
+    const noteBanner = document.getElementById('note-banner');
+    const emptyState = document.getElementById('empty-state');
+    const nativePane = document.getElementById('native-pane');
+    const editPane = document.getElementById('edit-pane');
+    const pdfEmbed = document.getElementById('pdf-embed');
+    const drawCanvas = document.getElementById('draw-canvas');
+    const swatchesEl = document.getElementById('swatches');
+    const strokeSizeInput = document.getElementById('stroke-size');
+    const btnUndo = document.getElementById('btn-undo');
+    const btnRedo = document.getElementById('btn-redo');
+    const btnClear = document.getElementById('btn-clear');
+    const toastEl = document.getElementById('toast');
+
+    const ctx = drawCanvas.getContext('2d');
+    const COLORS = ['#00d4c8', '#2563eb', '#ef4444', '#facc15', '#22c55e', '#111827', '#ffffff'];
+    let currentColor = COLORS[0];
+    let currentTool = 'pen';
+    let currentPdfUrl = '';
+    let currentFileName = 'annotated.pdf';
+    let isDrawing = false;
+    let startX = 0;
+    let startY = 0;
+    let snapshotData = null;
+    let undoStack = [];
+    let redoStack = [];
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastEl.textContent = String(msg || '');
+      toastEl.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2800);
+    }
+
+    function initCanvas() {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
+      pushUndo();
+    }
+
+    function pushUndo() {
+      undoStack.push(drawCanvas.toDataURL('image/png'));
+      if (undoStack.length > 25) undoStack.shift();
+      redoStack = [];
+    }
+
+    function restoreDataUrl(dataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+        ctx.drawImage(img, 0, 0);
+      };
+      img.src = dataUrl;
+    }
+
+    for (const color of COLORS) {
+      const sw = document.createElement('button');
+      sw.type = 'button';
+      sw.className = 'swatch' + (color === currentColor ? ' selected' : '');
+      sw.style.background = color;
+      sw.title = color;
+      sw.addEventListener('click', () => {
+        currentColor = color;
+        document.querySelectorAll('.swatch').forEach((el) => el.classList.remove('selected'));
+        sw.classList.add('selected');
+      });
+      swatchesEl.appendChild(sw);
+    }
+
+    document.querySelectorAll('.tool-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentTool = btn.getAttribute('data-tool') || 'pen';
+        document.querySelectorAll('.tool-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    function setMode(mode) {
+      const isEdit = mode === 'edit';
+      modeNative.classList.toggle('active', !isEdit);
+      modeEdit.classList.toggle('active', isEdit);
+      annotateBar.classList.toggle('open', isEdit);
+      noteBanner.classList.toggle('open', isEdit);
+      editPane.classList.toggle('open', isEdit);
+      if (isEdit) {
+        nativePane.classList.add('hidden');
+        emptyState.classList.add('hidden');
+      } else if (currentPdfUrl) {
+        nativePane.classList.remove('hidden');
+        emptyState.classList.add('hidden');
+      } else {
+        nativePane.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+      }
+    }
+
+    function loadPdfUrl(url, label) {
+      currentPdfUrl = String(url || '');
+      if (!currentPdfUrl) return;
+      try {
+        const clean = currentPdfUrl.split(/[?#]/)[0];
+        const parts = decodeURIComponent(clean).split(/[\\/]/);
+        currentFileName = label || parts[parts.length - 1] || 'document.pdf';
+      } catch {
+        currentFileName = label || 'document.pdf';
+      }
+      filePill.textContent = currentFileName;
+      filePill.title = currentPdfUrl;
+      pdfEmbed.src = currentPdfUrl;
+      emptyState.classList.add('hidden');
+      nativePane.classList.remove('hidden');
+    }
+
+    async function triggerOpenPdf() {
+      const res = await window.cbTool.openPdfDialog();
+      if (res && res.url) {
+        loadPdfUrl(res.url, res.name);
+        setMode('native');
+        showToast('Opened ' + (res.name || 'PDF'));
+      }
+    }
+
+    btnOpen.addEventListener('click', triggerOpenPdf);
+    emptyOpen.addEventListener('click', triggerOpenPdf);
+    modeNative.addEventListener('click', () => setMode('native'));
+    modeEdit.addEventListener('click', () => setMode('edit'));
+
+    function getCanvasPoint(e) {
+      const rect = drawCanvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (drawCanvas.width / rect.width),
+        y: (e.clientY - rect.top) * (drawCanvas.height / rect.height)
+      };
+    }
+
+    function drawArrow(x1, y1, x2, y2, size) {
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const head = Math.max(10, size * 3);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
+    }
+
+    drawCanvas.addEventListener('pointerdown', (e) => {
+      const pt = getCanvasPoint(e);
+      if (currentTool === 'text') {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.placeholder = 'Type text & press Enter';
+        input.style.position = 'absolute';
+        const rect = drawCanvas.getBoundingClientRect();
+        input.style.left = `${(e.clientX - rect.left)}px`;
+        input.style.top = `${(e.clientY - rect.top) - 12}px`;
+        input.style.background = 'rgba(255,255,255,0.92)';
+        input.style.border = '1px solid #00d4c8';
+        input.style.color = currentColor;
+        input.style.fontSize = `${Math.max(14, Number(strokeSizeInput.value) * 3)}px`;
+        input.style.padding = '2px 6px';
+        input.style.outline = 'none';
+        input.style.borderRadius = '4px';
+        drawCanvas.parentElement.appendChild(input);
+        input.focus();
+        const commit = () => {
+          const val = input.value.trim();
+          if (val) {
+            ctx.save();
+            ctx.font = `600 ${Math.max(14, Number(strokeSizeInput.value) * 3)}px "Exo 2", sans-serif`;
+            ctx.fillStyle = currentColor;
+            ctx.fillText(val, pt.x, pt.y + 4);
+            ctx.restore();
+            pushUndo();
+          }
+          input.remove();
+        };
+        input.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') commit();
+          if (ev.key === 'Escape') input.remove();
+        });
+        input.addEventListener('blur', commit, { once: true });
+        return;
+      }
+
+      isDrawing = true;
+      startX = pt.x;
+      startY = pt.y;
+      snapshotData = ctx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const sz = Number(strokeSizeInput.value) || 4;
+      if (currentTool === 'eraser') {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(8, sz * 2.5);
+        ctx.globalAlpha = 1;
+      } else if (currentTool === 'highlighter') {
+        ctx.strokeStyle = currentColor;
+        ctx.lineWidth = Math.max(12, sz * 3.5);
+        ctx.globalAlpha = 0.28;
+      } else {
+        ctx.strokeStyle = currentColor;
+        ctx.lineWidth = sz;
+        ctx.globalAlpha = 1;
+      }
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+    });
+
+    drawCanvas.addEventListener('pointermove', (e) => {
+      if (!isDrawing) return;
+      const pt = getCanvasPoint(e);
+      if (currentTool === 'pen' || currentTool === 'highlighter' || currentTool === 'eraser') {
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+      } else if (currentTool === 'rect') {
+        ctx.putImageData(snapshotData, 0, 0);
+        ctx.strokeRect(startX, startY, pt.x - startX, pt.y - startY);
+      } else if (currentTool === 'arrow') {
+        ctx.putImageData(snapshotData, 0, 0);
+        drawArrow(startX, startY, pt.x, pt.y, Number(strokeSizeInput.value) || 4);
+      }
+    });
+
+    function finishStroke() {
+      if (!isDrawing) return;
+      isDrawing = false;
+      ctx.restore();
+      pushUndo();
+    }
+    drawCanvas.addEventListener('pointerup', finishStroke);
+    drawCanvas.addEventListener('pointerleave', finishStroke);
+
+    btnUndo.addEventListener('click', () => {
+      if (undoStack.length <= 1) return;
+      redoStack.push(undoStack.pop());
+      restoreDataUrl(undoStack[undoStack.length - 1]);
+    });
+    btnRedo.addEventListener('click', () => {
+      if (!redoStack.length) return;
+      const next = redoStack.pop();
+      undoStack.push(next);
+      restoreDataUrl(next);
+    });
+    btnClear.addEventListener('click', () => {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
+      pushUndo();
+    });
+
+    // Pure-JS PDF 1.4 generator embedding JPEG canvas bytes (zero external deps)
+    function buildPdf14FromCanvas(canvas) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const pageW = 612; // US Letter pt
+      const pageH = Math.round((h / w) * pageW);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const b64 = dataUrl.split(',')[1];
+      const binStr = atob(b64);
+      const imgBytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) imgBytes[i] = binStr.charCodeAt(i);
+
+      const enc = new TextEncoder();
+      const parts = [];
+      const offsets = [0];
+      let cursor = 0;
+      const pushStr = (s) => {
+        const b = enc.encode(s);
+        parts.push(b);
+        cursor += b.length;
+      };
+      const pushBytes = (b) => {
+        parts.push(b);
+        cursor += b.length;
+      };
+
+      pushStr('%PDF-1.4\n'); pushBytes(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+
+      offsets.push(cursor);
+      pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+      offsets.push(cursor);
+      pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+      offsets.push(cursor);
+      pushStr(`3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /XObject << /Im0 4 0 R >> >> /MediaBox [0 0 ${pageW} ${pageH}] /Contents 5 0 R >>\nendobj\n`);
+
+      offsets.push(cursor);
+      pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`);
+      pushBytes(imgBytes);
+      pushStr('\nendstream\nendobj\n');
+
+      const streamContent = `q\n${pageW} 0 0 ${pageH} 0 0 cm\n/Im0 Do\nQ\n`;
+      offsets.push(cursor);
+      pushStr(`5 0 obj\n<< /Length ${streamContent.length} >>\nstream\n${streamContent}endstream\nendobj\n`);
+
+      const xrefPos = cursor;
+      pushStr(`xref\n0 ${offsets.length}\n`);
+      pushStr('0000000000 65535 f \n');
+      for (let i = 1; i < offsets.length; i++) {
+        pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+      }
+      pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`);
+
+      const out = new Uint8Array(cursor);
+      let pos = 0;
+      for (const p of parts) {
+        out.set(p, pos);
+        pos += p.length;
+      }
+      return out;
+    }
+
+    btnSavePdf.addEventListener('click', async () => {
+      try {
+        const pdfBytes = buildPdf14FromCanvas(drawCanvas);
+        const suggested = currentFileName.toLowerCase().endsWith('.pdf')
+          ? currentFileName.replace(/\.pdf$/i, '-annotated.pdf')
+          : 'annotated.pdf';
+        const res = await window.cbTool.savePdfBytes({ bytes: Array.from(pdfBytes), defaultName: suggested });
+        if (res && res.ok) {
+          showToast('Saved PDF: ' + (res.fileName || suggested));
+        } else if (res && !res.canceled) {
+          showToast(res.error || 'Could not save PDF');
+        }
+      } catch {
+        showToast('Failed to export PDF');
+      }
+    });
+
+    initCanvas();
+    const params = new URLSearchParams(window.location.search);
+    const srcParam = params.get('src');
+    const modeParam = params.get('mode');
+    if (srcParam) {
+      loadPdfUrl(srcParam);
+    }
+    if (modeParam === 'edit') {
+      setMode('edit');
+    }
+  </script>
+</body>
+</html>

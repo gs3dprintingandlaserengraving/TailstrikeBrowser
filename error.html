@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Page Error — TailstrikeBrowser</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700;800&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background:
+        radial-gradient(circle at 20% 18%, rgba(0, 212, 200, 0.14), transparent 48%),
+        radial-gradient(circle at 82% 82%, rgba(29, 78, 216, 0.16), transparent 48%),
+        #050e13;
+      color: #e6fbf9;
+      font-family: 'Exo 2', system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow-y: auto;
+    }
+    .card {
+      width: 100%;
+      max-width: 600px;
+      background: linear-gradient(165deg, rgba(8, 56, 62, 0.82) 0%, rgba(5, 22, 28, 0.96) 55%, rgba(6, 16, 30, 0.98) 100%);
+      border: 1px solid rgba(0, 229, 214, 0.45);
+      border-radius: 18px;
+      padding: 34px 36px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 28px rgba(0, 212, 200, 0.16);
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #0fb9b1, #00e5d6, #2563eb, #00e5d6);
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .emblem {
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 14px rgba(0, 212, 200, 0.42));
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(0, 212, 200, 0.14);
+      border: 1px solid rgba(0, 229, 214, 0.48);
+      color: #00e5d6;
+      margin-bottom: 6px;
+    }
+    .badge.warn {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fcd34d;
+    }
+    .badge.danger {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #fda4af;
+    }
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+      color: #f0fdfa;
+      line-height: 1.2;
+    }
+    .message {
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: #c7e7e4;
+      margin-bottom: 16px;
+    }
+    .failing-url {
+      font-family: Consolas, ui-monospace, monospace;
+      font-size: 12px;
+      color: #7dd3fc;
+      background: rgba(3, 18, 22, 0.85);
+      border: 1px solid rgba(0, 212, 200, 0.25);
+      border-radius: 9px;
+      padding: 9px 12px;
+      word-break: break-all;
+      margin-bottom: 22px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 212, 200, 0.42);
+      background: rgba(0, 212, 200, 0.12);
+      color: #e6fbf9;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    button:hover {
+      background: rgba(0, 212, 200, 0.24);
+      border-color: #00e5d6;
+      color: #ffffff;
+    }
+    button.primary {
+      background: linear-gradient(180deg, #0f7b7d 0%, #0a585b 100%);
+      border-color: rgba(0, 229, 214, 0.72);
+      box-shadow: 0 0 14px rgba(0, 212, 200, 0.22);
+      color: #ffffff;
+    }
+    button.primary:hover {
+      background: linear-gradient(180deg, #139597 0%, #0d6e71 100%);
+    }
+    details {
+      border-top: 1px solid rgba(0, 212, 200, 0.22);
+      padding-top: 12px;
+      font-size: 12.5px;
+      color: #9cc4c1;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #00e5d6;
+      user-select: none;
+      margin-bottom: 8px;
+    }
+    .details-grid {
+      background: rgba(3, 16, 20, 0.8);
+      border: 1px solid rgba(0, 212, 200, 0.20);
+      border-radius: 9px;
+      padding: 12px;
+      line-height: 1.6;
+    }
+    .code-line {
+      font-family: Consolas, ui-monospace, monospace;
+      color: #93c5fd;
+      margin-bottom: 6px;
+    }
+    .tip-line {
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header-row">
+      <img class="emblem" src="icons/128.png" alt="TailstrikeBrowser" />
+      <div>
+        <div id="err-badge" class="badge">Connection Error</div>
+        <h1 id="err-title">This page could not be reached</h1>
+      </div>
+    </div>
+    <p id="err-message" class="message">TailstrikeBrowser couldn't connect to this site. Check your internet connection or verify the address.</p>
+    <div id="err-url" class="failing-url"></div>
+    <div class="actions">
+      <button id="btn-retry" class="primary" type="button">Try Again</button>
+      <button id="btn-back" type="button">Go Back</button>
+      <button id="btn-home" type="button">New Tab</button>
+    </div>
+    <details>
+      <summary>Technical Details</summary>
+      <div class="details-grid">
+        <div id="err-code" class="code-line">Code: UNKNOWN</div>
+        <div id="err-detail-url" class="code-line">URL: —</div>
+        <div id="err-tip" class="tip-line">Try reloading the page, checking DNS/proxy settings, or opening the site on another network.</div>
+      </div>
+    </details>
+  </div>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const kind = params.get('kind') || 'network';
+    const code = params.get('code') || 'ERR_FAILED';
+    const label = params.get('label') || (kind === 'ssl' ? 'Security Warning' : kind === 'crash' ? 'Tab Crashed' : kind === 'http' ? `HTTP ${code}` : 'Connection Error');
+    const title = params.get('title') || 'This page could not be reached';
+    const message = params.get('message') || 'TailstrikeBrowser could not load this page.';
+    const failUrl = params.get('url') || '';
+    const tip = params.get('tip') || 'Check your connection, verify the URL spelling, or try again in a moment.';
+
+    const badgeEl = document.getElementById('err-badge');
+    badgeEl.textContent = label;
+    if (kind === 'ssl') badgeEl.classList.add('warn');
+    if (kind === 'crash') badgeEl.classList.add('danger');
+
+    document.getElementById('err-title').textContent = title;
+    document.getElementById('err-message').textContent = message;
+    document.getElementById('err-url').textContent = failUrl || 'No URL reported';
+    document.getElementById('err-code').textContent = `Error Code: ${code}`;
+    document.getElementById('err-detail-url').textContent = `URL: ${failUrl || '—'}`;
+    document.getElementById('err-tip').textContent = `Tip: ${tip}`;
+    document.title = `${title} — TailstrikeBrowser`;
+
+    document.getElementById('btn-retry').addEventListener('click', () => {
+      if (failUrl && /^https?:\/\//i.test(failUrl)) {
+        window.location.href = failUrl;
+      } else {
+        window.history.back();
+      }
+    });
+    document.getElementById('btn-back').addEventListener('click', () => {
+      if (window.history.length > 1) window.history.back();
+      else if (window.cbTool && window.cbTool.openInNewTab) window.cbTool.openInNewTab('https://www.google.com');
+    });
+    document.getElementById('btn-home').addEventListener('click', () => {
+      window.location.href = new URL('webos.html', window.location.href).toString();
+    });
+  </script>
+</body>
+</html>

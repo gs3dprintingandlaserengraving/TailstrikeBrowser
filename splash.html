@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file: data:; img-src 'self' file: data:;" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TailstrikeBrowser</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #040a0f;
+      color: #e6fffe;
+      font-family: 'Exo 2', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      cursor: pointer;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #040a0f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.34s ease, background-color 0.2s ease;
+    }
+
+    #stage.fade-out {
+      opacity: 0;
+    }
+
+    #splash-gif {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      display: block;
+      opacity: 1;
+      z-index: 1;
+    }
+
+    /* Fallback stage shown ONLY if splash.gif is missing or fails to decode */
+    #fallback-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(0, 212, 200, 0.2) 0%, rgba(29, 78, 216, 0.12) 38%, #040a0f 75%);
+    }
+
+    #fallback-stage.active {
+      display: flex;
+    }
+
+    #fallback-icon {
+      width: min(56vw, 56vh, 260px);
+      height: auto;
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+      filter: drop-shadow(0 0 28px rgba(0, 229, 214, 0.45));
+      animation: fallbackPulse 2.4s ease-out forwards;
+    }
+
+    @keyframes fallbackPulse {
+      0% { opacity: 0; transform: scale(0.84) translateY(8px); }
+      28% { opacity: 1; transform: scale(1.0) translateY(0); }
+      82% { opacity: 1; transform: scale(1.05) translateY(-2px); }
+      100% { opacity: 0.92; transform: scale(1.08) translateY(-4px); }
+    }
+
+    #vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: none;
+    }
+
+    #wordmark-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: clamp(28px, 8vh, 56px);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1), transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #wordmark-wrap.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #wordmark {
+      font-size: clamp(26px, 5.4vw, 42px);
+      font-weight: 800;
+      letter-spacing: 0.34em;
+      padding-left: 0.34em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #f3ffff 0%, #9df6f0 42%, #2ec4d6 72%, #2563eb 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 18px rgba(0, 229, 214, 0.48)) drop-shadow(0 2px 10px rgba(0, 0, 0, 0.85));
+    }
+
+    #submark {
+      margin-top: 6px;
+      font-size: clamp(9px, 1.45vw, 11px);
+      font-weight: 600;
+      letter-spacing: 0.56em;
+      padding-left: 0.56em;
+      text-transform: uppercase;
+      color: rgba(165, 238, 235, 0.86);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    #skip-hint {
+      position: absolute;
+      bottom: 12px;
+      right: 16px;
+      z-index: 5;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(165, 225, 224, 0.48);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <img id="splash-gif" alt="TailstrikeBrowser" draggable="false" />
+    <div id="fallback-stage">
+      <img id="fallback-icon" src="./icons/splash-scorpion.png" alt="TailstrikeBrowser" draggable="false" />
+    </div>
+    <div id="vignette"></div>
+    <div id="wordmark-wrap">
+      <div id="wordmark">TAILSTRIKE</div>
+      <div id="submark">BROWSER</div>
+    </div>
+    <div id="skip-hint">Click or press any key to skip</div>
+  </div>
+
+  <script>
+    (() => {
+      const stage = document.getElementById('stage');
+      const media = document.getElementById('splash-gif');
+      const fallback = document.getElementById('fallback-stage');
+      const vignette = document.getElementById('vignette');
+      const wordmark = document.getElementById('wordmark-wrap');
+      const skipHint = document.getElementById('skip-hint');
+
+      let finished = false;
+      let started = false;
+      let usingFallback = false;
+      let finishTimer = null;
+      let wordmarkTimer = null;
+      let failsafeTimer = null;
+
+      let gifDurationMs = 3000;
+      const candidates = [];
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qp = params.get('gif');
+        if (qp) candidates.push(qp);
+        const durParam = Number(params.get('dur'));
+        if (Number.isFinite(durParam) && durParam >= 400 && durParam <= 15000) {
+          gifDurationMs = durParam;
+        }
+      } catch {}
+      candidates.push('./icons/splash.gif');
+
+      function toHex(v) {
+        return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+      }
+
+      // Sample border & corner pixels of the GIF's first frame so the splash window melts seamlessly into ANY GIF background
+      function matchBackgroundToGif(imgEl) {
+        try {
+          const S = 16;
+          const canvas = document.createElement('canvas');
+          canvas.width = S;
+          canvas.height = S;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) return;
+          ctx.drawImage(imgEl, 0, 0, S, S);
+          const data = ctx.getImageData(0, 0, S, S).data;
+
+          let rSum = 0, gSum = 0, bSum = 0, wSum = 0;
+          for (let y = 0; y < S; y++) {
+            for (let x = 0; x < S; x++) {
+              const isEdge = x === 0 || y === 0 || x === S - 1 || y === S - 1;
+              if (!isEdge) continue;
+              const isCorner = (x === 0 || x === S - 1) && (y === 0 || y === S - 1);
+              const idx = (y * S + x) * 4;
+              const a = data[idx + 3];
+              if (a < 200) continue; // Ignore transparent edges
+              const weight = isCorner ? 3 : 1;
+              rSum += data[idx] * weight;
+              gSum += data[idx + 1] * weight;
+              bSum += data[idx + 2] * weight;
+              wSum += weight;
+            }
+          }
+          if (wSum === 0) return;
+
+          const r = Math.round(rSum / wSum);
+          const g = Math.round(gSum / wSum);
+          const b = Math.round(bSum / wSum);
+          const rgb = `rgb(${r}, ${g}, ${b})`;
+          const hex = `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+
+          document.documentElement.style.background = rgb;
+          document.body.style.background = rgb;
+          stage.style.background = rgb;
+          vignette.style.background = `radial-gradient(circle at 50% 50%, rgba(${r}, ${g}, ${b}, 0) 54%, rgba(${r}, ${g}, ${b}, 0.85) 100%)`;
+
+          // Keep skip hint readable on light vs dark GIF backgrounds
+          const lum = (0.299 * r + 0.587 * g + 0.114 * b);
+          skipHint.style.color = lum > 150 ? 'rgba(15, 28, 38, 0.55)' : 'rgba(165, 225, 224, 0.48)';
+
+          if (window.cbSplash && typeof window.cbSplash.setBgColor === 'function') {
+            window.cbSplash.setBgColor(hex);
+          }
+        } catch {
+          // Safe fallback if canvas read fails
+        }
+      }
+
+      function armFailsafe(totalMs) {
+        if (failsafeTimer) clearTimeout(failsafeTimer);
+        failsafeTimer = setTimeout(finish, Math.max(2500, totalMs + 1400));
+      }
+
+      function scheduleReveal(wmDelay, endDelay) {
+        if (wordmarkTimer) clearTimeout(wordmarkTimer);
+        if (finishTimer) clearTimeout(finishTimer);
+        wordmarkTimer = setTimeout(() => wordmark.classList.add('visible'), Math.max(0, wmDelay));
+        finishTimer = setTimeout(finish, Math.max(400, endDelay));
+      }
+
+      function finish() {
+        if (finished) return;
+        finished = true;
+        if (wordmarkTimer) clearTimeout(wordmarkTimer);
+        if (finishTimer) clearTimeout(finishTimer);
+        if (failsafeTimer) clearTimeout(failsafeTimer);
+        stage.classList.add('fade-out');
+        setTimeout(() => {
+          if (window.cbSplash && typeof window.cbSplash.done === 'function') {
+            window.cbSplash.done();
+          }
+        }, 340);
+      }
+
+      function showFallback() {
+        if (usingFallback) return;
+        usingFallback = true;
+        media.style.display = 'none';
+        fallback.classList.add('active');
+        scheduleReveal(900, 2600);
+        armFailsafe(2600);
+      }
+
+      function onGifLoaded() {
+        if (started || usingFallback) return;
+        if (media.naturalWidth === 0) {
+          showFallback();
+          return;
+        }
+        started = true;
+        media.style.display = 'block';
+        media.style.opacity = '1';
+        fallback.classList.remove('active');
+        matchBackgroundToGif(media);
+
+        // Stop slightly before frame 0 wraps (~120ms lead) so the user NEVER sees the GIF restart!
+        const endAt = Math.max(500, gifDurationMs - 120);
+        const wmAt = Math.max(180, endAt - 900);
+        scheduleReveal(wmAt, endAt);
+        armFailsafe(gifDurationMs);
+      }
+
+      let candidateIdx = 0;
+      function tryNextCandidate() {
+        if (candidateIdx >= candidates.length) {
+          showFallback();
+          return;
+        }
+        const nextSrc = candidates[candidateIdx++];
+        media.src = nextSrc;
+        if (media.complete) {
+          if (media.naturalWidth > 0) onGifLoaded();
+          else tryNextCandidate();
+        }
+      }
+
+      media.addEventListener('load', onGifLoaded);
+      media.addEventListener('error', () => {
+        if (usingFallback || started) return;
+        tryNextCandidate();
+      });
+
+      armFailsafe(gifDurationMs);
+
+      if (window.cbSplash && typeof window.cbSplash.getGifUrl === 'function') {
+        Promise.resolve(window.cbSplash.getGifUrl())
+          .then((resolved) => {
+            if (resolved && typeof resolved === 'object') {
+              if (resolved.url && !candidates.includes(resolved.url)) {
+                candidates.unshift(resolved.url);
+              }
+              const d = Number(resolved.durationMs);
+              if (Number.isFinite(d) && d >= 400 && d <= 15000) {
+                gifDurationMs = d;
+                armFailsafe(gifDurationMs);
+              }
+            } else if (typeof resolved === 'string' && resolved && !candidates.includes(resolved)) {
+              candidates.unshift(resolved);
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            if (!started && !usingFallback) tryNextCandidate();
+          });
+      } else {
+        tryNextCandidate();
+      }
+
+      window.addEventListener('pointerdown', finish, { once: true });
+      window.addEventListener('keydown', finish, { once: true });
+    })();
+  </script>
+</body>
+</html>

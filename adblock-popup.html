@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ad &amp; Tracker Shield</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: transparent; overflow: hidden; font-family: 'Exo 2', system-ui, sans-serif; color: #e6eef8; }
+    .card {
+      background: #070d1a;
+      border: 1px solid rgba(0, 245, 212, 0.48);
+      border-radius: 13px;
+      padding: 14px;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.72), 0 0 20px rgba(37, 99, 235, 0.16);
+      margin: 4px;
+    }
+    .hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .title { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #00f5d4; display: flex; align-items: center; gap: 6px; }
+    .badge {
+      font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: rgba(0, 245, 212, 0.16); color: #00f5d4; border: 1px solid rgba(0, 245, 212, 0.45);
+    }
+    .badge.off { background: rgba(100, 116, 139, 0.18); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.4); }
+    .host { font-size: 11px; color: #93c5fd; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .stat { background: #0d192e; border: 1px solid rgba(59, 130, 246, 0.28); border-radius: 9px; padding: 8px 10px; }
+    .stat-num { font-size: 19px; font-weight: 700; color: #00f5d4; line-height: 1.1; }
+    .stat-lbl { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+    .btn {
+      width: 100%; padding: 8px 10px; border-radius: 8px; font-family: inherit; font-size: 12px; font-weight: 600;
+      cursor: pointer; border: 1px solid rgba(0, 245, 212, 0.42); background: #10203a; color: #e6eef8;
+      margin-top: 6px; transition: background 0.14s, border-color 0.14s;
+    }
+    .btn:hover:not(:disabled) { background: #18325c; border-color: #00f5d4; }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn.primary { background: rgba(0, 245, 212, 0.14); color: #00f5d4; }
+    .btn.danger { border-color: rgba(244, 63, 94, 0.5); color: #fda4af; }
+    .note { font-size: 10px; color: #64748b; margin-top: 8px; line-height: 1.35; }
+  
+    /* ===== Boosted Neon-Teal Popup Theme ===== */
+    .card, .popup-card, .panel {
+      background: linear-gradient(165deg, #071923 0%, #070f1e 55%, #060c18 100%) !important;
+      border-color: rgba(0, 229, 214, 0.62) !important;
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.76), 0 0 22px rgba(0, 229, 214, 0.20) !important;
+    }
+    .title, h1, h2, .hdr .title { color: #00e5d6 !important; }
+    .btn.primary, .btn.save {
+      background: rgba(0, 229, 214, 0.20) !important;
+      border-color: #00e5d6 !important;
+      color: #f0fdfa !important;
+      box-shadow: 0 0 10px rgba(0, 229, 214, 0.22) !important;
+    }
+    .btn.primary:hover:not(:disabled), .btn.save:hover {
+      background: rgba(0, 229, 214, 0.30) !important;
+    }
+    .stat, .pill {
+      background: rgba(0, 212, 200, 0.10) !important;
+      border-color: rgba(0, 229, 214, 0.32) !important;
+    }
+    .stat-num, .row-mb { color: #00e5d6 !important; }
+    input:focus, select:focus {
+      border-color: #00e5d6 !important;
+      box-shadow: 0 0 0 2px rgba(0, 229, 214, 0.18) !important;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="hdr">
+      <div class="title">&#x1F6E1; Shield</div>
+      <span id="status-badge" class="badge">ON</span>
+    </div>
+    <div id="site-host" class="host">No active website</div>
+    <div class="stats">
+      <div class="stat">
+        <div id="tab-count" class="stat-num">0</div>
+        <div class="stat-lbl">This Tab</div>
+      </div>
+      <div class="stat">
+        <div id="total-count" class="stat-num">0</div>
+        <div class="stat-lbl">Total Blocked</div>
+      </div>
+    </div>
+    <button id="btn-site" class="btn primary" type="button">Pause on this site</button>
+    <button id="btn-toggle" class="btn" type="button">Disable Ad Blocker</button>
+    <div class="note">DRM-safe: Spotify, Netflix, Disney+, and Widevine endpoints are always allowed.</div>
+  </div>
+  <script>
+    const statusBadge = document.getElementById('status-badge');
+    const siteHostEl = document.getElementById('site-host');
+    const tabCountEl = document.getElementById('tab-count');
+    const totalCountEl = document.getElementById('total-count');
+    const btnSite = document.getElementById('btn-site');
+    const btnToggle = document.getElementById('btn-toggle');
+    let currentUrl = '';
+    let currentHost = '';
+
+    function hostFromUrl(u) {
+      try {
+        const parsed = new URL(u);
+        if (!/^https?:$/i.test(parsed.protocol)) return '';
+        return parsed.hostname.toLowerCase().replace(/^www\./, '');
+      } catch {
+        return '';
+      }
+    }
+
+    function render(state) {
+      if (!state) return;
+      const enabled = state.adblockEnabled !== false;
+      currentUrl = state.activeUrl || '';
+      currentHost = hostFromUrl(currentUrl);
+      const list = Array.isArray(state.adblockWhitelist) ? state.adblockWhitelist : [];
+      const paused = Boolean(currentHost && list.includes(currentHost));
+
+      statusBadge.textContent = enabled ? (paused ? 'PAUSED' : 'ON') : 'OFF';
+      statusBadge.classList.toggle('off', !enabled || paused);
+      siteHostEl.textContent = currentHost || 'Internal / New Tab';
+      tabCountEl.textContent = String(state.adblockActiveBlocked || 0);
+      totalCountEl.textContent = String(state.adblockTotalBlocked || 0);
+
+      btnSite.disabled = !currentHost || !enabled;
+      btnSite.textContent = currentHost ? (paused ? `Resume on ${currentHost}` : `Pause on ${currentHost}`) : 'No active site';
+      btnToggle.textContent = enabled ? 'Disable Ad Blocker' : 'Enable Ad Blocker';
+      btnToggle.classList.toggle('danger', enabled);
+    }
+
+    btnSite.addEventListener('click', () => {
+      if (currentHost) window.cbPopup.toggleAdblockWhitelist(currentHost);
+    });
+    btnToggle.addEventListener('click', () => window.cbPopup.toggleAdblock());
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') window.cbPopup.closePopup('adblock');
+    });
+
+    window.cbPopup.onState(render);
+    window.cbPopup.getState().then(render);
+  </script>
+</body>
+</html>

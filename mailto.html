@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600&display=swap" rel="stylesheet" />
+  <title>Compose Mail — TailstrikeBrowser</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: radial-gradient(circle at top right, #0d2b6b 0%, #050a16 55%, #04070e 100%);
+      color: #f8fafc;
+      font-family: 'Exo 2', 'Segoe UI Variable Text', system-ui, sans-serif;
+      display: flex; align-items: flex-start; justify-content: center;
+      padding: 28px 16px; overflow: auto;
+    }
+    .card {
+      width: 100%; max-width: 680px;
+      background: linear-gradient(160deg, rgba(11, 36, 88, 0.92), rgba(7, 20, 46, 0.96));
+      border: 1px solid rgba(0, 245, 212, 0.45);
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 24px rgba(37, 99, 235, 0.25);
+      padding: 22px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(147, 197, 253, 0.2); padding-bottom: 12px;
+    }
+    .title { font-size: 18px; font-weight: 600; color: #00f5d4; letter-spacing: 0.3px; }
+    .subtitle { font-size: 11.5px; color: #bfdbfe; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label {
+      font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.8px; color: #93c5fd;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    input, textarea {
+      width: 100%; border-radius: 8px; border: 1px solid rgba(59, 130, 246, 0.4);
+      background: rgba(5, 12, 28, 0.86); color: #f8fafc;
+      font-family: inherit; font-size: 13px; padding: 8px 11px; outline: none;
+    }
+    input:focus, textarea:focus { border-color: #00f5d4; box-shadow: 0 0 10px rgba(0, 245, 212, 0.22); }
+    textarea { min-height: 150px; resize: vertical; line-height: 1.5; }
+    .actions {
+      display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px;
+    }
+    .btn {
+      padding: 8px 13px; border-radius: 8px; cursor: pointer;
+      border: 1px solid rgba(59, 130, 246, 0.48);
+      background: rgba(29, 78, 216, 0.28); color: #f8fafc;
+      font-family: inherit; font-size: 12.5px; font-weight: 500;
+      transition: all 0.14s ease;
+    }
+    .btn:hover { border-color: #00f5d4; background: rgba(37, 99, 235, 0.52); color: #fff; }
+    .btn.primary {
+      background: linear-gradient(135deg, #00d4c8, #2563eb);
+      border-color: #00f5d4; color: #04131c; font-weight: 600;
+    }
+    .status { font-size: 11.5px; color: #00f5d4; min-height: 16px; }
+  
+    /* ===== Boosted Neon-Teal Tool Page Theme ===== */
+    body {
+      background: radial-gradient(circle at 18% 8%, rgba(0, 212, 200, 0.14), transparent 46%),
+                  radial-gradient(circle at 86% 92%, rgba(37, 99, 235, 0.12), transparent 46%),
+                  #050a14 !important;
+    }
+    header, .topbar, .toolbar {
+      background: linear-gradient(90deg, rgba(0, 212, 200, 0.12) 0%, rgba(7, 16, 30, 0.96) 65%, rgba(37, 99, 235, 0.10) 100%) !important;
+      border-bottom: 1px solid rgba(0, 229, 214, 0.36) !important;
+    }
+    button.primary, .btn-primary, .btn.primary {
+      background: rgba(0, 229, 214, 0.20) !important;
+      border-color: #00e5d6 !important;
+      color: #f0fdfa !important;
+      box-shadow: 0 0 10px rgba(0, 229, 214, 0.22) !important;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: #00e5d6 !important;
+      box-shadow: 0 0 0 2px rgba(0, 229, 214, 0.18) !important;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #050a14; }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 212, 200, 0.44); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #00e5d6; }
+
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div>
+        <div class="title">Mail Composer</div>
+        <div class="subtitle">Review, edit, or hand off this message to your preferred mail service</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="f-to">To</label>
+      <input id="f-to" type="text" placeholder="recipient@example.com" />
+    </div>
+
+    <div class="row-2">
+      <div class="field">
+        <label for="f-cc">Cc</label>
+        <input id="f-cc" type="text" placeholder="cc@example.com" />
+      </div>
+      <div class="field">
+        <label for="f-bcc">Bcc</label>
+        <input id="f-bcc" type="text" placeholder="bcc@example.com" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="f-subject">Subject</label>
+      <input id="f-subject" type="text" placeholder="Subject" />
+    </div>
+
+    <div class="field">
+      <label for="f-body">Body</label>
+      <textarea id="f-body" placeholder="Write your message..."></textarea>
+    </div>
+
+    <div class="actions">
+      <button id="btn-gmail" class="btn primary" type="button">Open in Gmail</button>
+      <button id="btn-outlook" class="btn" type="button">Open in Outlook Web</button>
+      <button id="btn-yahoo" class="btn" type="button">Open in Yahoo Mail</button>
+      <button id="btn-copy-email" class="btn" type="button">Copy Email Address</button>
+      <button id="btn-copy-full" class="btn" type="button">Copy Full Message</button>
+      <button id="btn-system" class="btn" type="button">Open in System Mail App</button>
+    </div>
+
+    <div id="status" class="status"></div>
+  </div>
+
+  <script>
+    const fTo = document.getElementById('f-to');
+    const fCc = document.getElementById('f-cc');
+    const fBcc = document.getElementById('f-bcc');
+    const fSubject = document.getElementById('f-subject');
+    const fBody = document.getElementById('f-body');
+    const statusEl = document.getElementById('status');
+
+    function setStatus(msg) {
+      statusEl.textContent = String(msg || '');
+    }
+
+    function parseMailto(raw) {
+      const result = { to: '', cc: '', bcc: '', subject: '', body: '' };
+      if (!raw || typeof raw !== 'string') return result;
+      const trimmed = raw.trim();
+      const withoutScheme = /^mailto:/i.test(trimmed) ? trimmed.slice(7) : trimmed;
+      const qIdx = withoutScheme.indexOf('?');
+      const rawTo = qIdx >= 0 ? withoutScheme.slice(0, qIdx) : withoutScheme;
+      const rawQuery = qIdx >= 0 ? withoutScheme.slice(qIdx + 1) : '';
+      try {
+        result.to = decodeURIComponent(rawTo);
+      } catch {
+        result.to = rawTo;
+      }
+      try {
+        const sp = new URLSearchParams(rawQuery);
+        for (const [k, v] of sp.entries()) {
+          const key = k.toLowerCase();
+          if (key === 'to' && !result.to) result.to = v;
+          else if (key === 'to' && result.to) result.to += ', ' + v;
+          else if (key === 'cc') result.cc = result.cc ? result.cc + ', ' + v : v;
+          else if (key === 'bcc') result.bcc = result.bcc ? result.bcc + ', ' + v : v;
+          else if (key === 'subject') result.subject = v;
+          else if (key === 'body') result.body = v;
+        }
+      } catch {}
+      return result;
+    }
+
+    function buildMailtoUri() {
+      const to = fTo.value.trim();
+      const qs = new URLSearchParams();
+      if (fCc.value.trim()) qs.set('cc', fCc.value.trim());
+      if (fBcc.value.trim()) qs.set('bcc', fBcc.value.trim());
+      if (fSubject.value.trim()) qs.set('subject', fSubject.value.trim());
+      if (fBody.value) qs.set('body', fBody.value);
+      const q = qs.toString();
+      return `mailto:${encodeURIComponent(to)}${q ? '?' + q : ''}`;
+    }
+
+    document.getElementById('btn-gmail').addEventListener('click', () => {
+      const u = new URL('https://mail.google.com/mail/');
+      u.searchParams.set('view', 'cm');
+      u.searchParams.set('fs', '1');
+      if (fTo.value.trim()) u.searchParams.set('to', fTo.value.trim());
+      if (fCc.value.trim()) u.searchParams.set('cc', fCc.value.trim());
+      if (fBcc.value.trim()) u.searchParams.set('bcc', fBcc.value.trim());
+      if (fSubject.value.trim()) u.searchParams.set('su', fSubject.value.trim());
+      if (fBody.value) u.searchParams.set('body', fBody.value);
+      window.cbTool.openInNewTab(u.toString());
+    });
+
+    document.getElementById('btn-outlook').addEventListener('click', () => {
+      const u = new URL('https://outlook.live.com/mail/0/deeplink/compose');
+      if (fTo.value.trim()) u.searchParams.set('to', fTo.value.trim());
+      if (fSubject.value.trim()) u.searchParams.set('subject', fSubject.value.trim());
+      if (fBody.value) u.searchParams.set('body', fBody.value);
+      window.cbTool.openInNewTab(u.toString());
+    });
+
+    document.getElementById('btn-yahoo').addEventListener('click', () => {
+      const u = new URL('https://compose.mail.yahoo.com/');
+      if (fTo.value.trim()) u.searchParams.set('to', fTo.value.trim());
+      if (fSubject.value.trim()) u.searchParams.set('subject', fSubject.value.trim());
+      if (fBody.value) u.searchParams.set('body', fBody.value);
+      window.cbTool.openInNewTab(u.toString());
+    });
+
+    document.getElementById('btn-copy-email').addEventListener('click', async () => {
+      await window.cbTool.copyText(fTo.value.trim());
+      setStatus('Email address copied to clipboard.');
+    });
+
+    document.getElementById('btn-copy-full').addEventListener('click', async () => {
+      const parts = [];
+      if (fTo.value.trim()) parts.push(`To: ${fTo.value.trim()}`);
+      if (fCc.value.trim()) parts.push(`Cc: ${fCc.value.trim()}`);
+      if (fBcc.value.trim()) parts.push(`Bcc: ${fBcc.value.trim()}`);
+      if (fSubject.value.trim()) parts.push(`Subject: ${fSubject.value.trim()}`);
+      if (fBody.value) parts.push('', fBody.value);
+      await window.cbTool.copyText(parts.join('\n'));
+      setStatus('Full message copied to clipboard.');
+    });
+
+    document.getElementById('btn-system').addEventListener('click', async () => {
+      const res = await window.cbTool.openSystemMail(buildMailtoUri());
+      setStatus(res && res.ok ? 'Opened system mail app.' : ((res && res.error) || 'Could not hand off to system mail app.'));
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const rawMailto = params.get('url') || '';
+    if (rawMailto) {
+      const parsed = parseMailto(rawMailto);
+      fTo.value = parsed.to;
+      fCc.value = parsed.cc;
+      fBcc.value = parsed.bcc;
+      fSubject.value = parsed.subject;
+      fBody.value = parsed.body;
+    }
+  </script>
+</body>
+</html>

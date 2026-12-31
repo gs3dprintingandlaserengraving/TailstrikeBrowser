@@ -1,0 +1,150 @@
+{
+  "name": "tailstrikebrowser",
+  "version": "1.0.0",
+  "description": "TailstrikeBrowser - Futuristic Chromium web browser with WebOS desktop",
+  "main": "main.js",
+  "author": "TailstrikeBrowser",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build": "npx --yes electron-builder",
+    "build:nosign": "node -e \"process.env.SKIP_VMP_SIGN='1';require('child_process').execSync('npx --yes electron-builder',{stdio:'inherit'})\""
+  },
+  "devDependencies": {
+    "electron": "^45.8.3"
+  },
+  "build": {
+    "appId": "com.tailstrikebrowser.app",
+    "productName": "TailstrikeBrowser",
+    "copyright": "Copyright \u00a9 2026 TailstrikeBrowser",
+    "icon": "icons/256.png",
+    "files": [
+      "main.js",
+      "preload.js",
+      "profiles-popup.html",
+      "context-menu.html",
+      "context-menu-preload.js",
+      "mailto.html",
+      "file-viewer.html",
+      "pdf-editor.html",
+      "tool-preload.js",
+      "profiles-preload.js",
+      "webos-preload.js",
+      "index.html",
+      "webos.html",
+      "webos.js",
+      "logo.js",
+      "icons/**/*",
+      "package.json",
+      "adblock.js",
+      "updater.js",
+      "passwords.html",
+      "popup-preload.js",
+      "adblock-popup.html",
+      "memory-popup.html",
+      "save-password-popup.html",
+      "cybercloud.js",
+      "error.html",
+      "splash.html",
+      "splash-preload.js",
+      "icons/splash-scorpion.png",
+      "icons/splash.gif",
+      "omnibox-popup.html"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icons/256.png",
+      "executableName": "TailstrikeBrowser",
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "TailstrikeBrowser",
+      "uninstallDisplayName": "TailstrikeBrowser",
+      "runAfterFinish": true,
+      "menuCategory": false,
+      "include": "build/installer.nsh"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "icons/256.png"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "icons/256.png"
+    },
+    "protocols": [
+      {
+        "name": "TailstrikeBrowser URL",
+        "schemes": [
+          "http",
+          "https"
+        ]
+      },
+      {
+        "name": "TailstrikeBrowser Mailto",
+        "schemes": [
+          "mailto"
+        ]
+      }
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "html",
+          "htm",
+          "xhtml"
+        ],
+        "name": "HTML Document",
+        "icon": "icons/256.png",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "pdf"
+        ],
+        "name": "PDF Document",
+        "icon": "icons/256.png",
+        "role": "Editor"
+      },
+      {
+        "ext": [
+          "txt",
+          "md",
+          "json",
+          "xml",
+          "csv",
+          "log"
+        ],
+        "name": "Text Document",
+        "icon": "icons/256.png",
+        "role": "Editor"
+      }
+    ],
+    "afterPack": "build/afterPack.js",
+    "electronVersion": "45.5.0+wvcus",
+    "electronDownload": {
+      "mirror": "https://github.com/castlabs/electron-releases/releases/download/"
+    }
+  },
+  "tailstrike": {
+    "githubRepo": "gs3dprintingandlaserengraving/TailstrikeBrowser"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gs3dprintingandlaserengraving/TailstrikeBrowser.git"
+  }
+}

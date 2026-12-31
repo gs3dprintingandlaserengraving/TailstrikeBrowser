@@ -1,0 +1,47 @@
+name: Check Electron & Castlabs Updates
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+jobs:
+  check-versions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check latest Electron & Castlabs ECS releases
+        run: |
+          node - << 'EOF'
+          const fs = require('fs');
+          const https = require('https');
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const pinnedElectron = (pkg.devDependencies && pkg.devDependencies.electron) || 'unknown';
+          const pinnedCastlabs = (pkg.build && pkg.build.electronVersion) || 'none';
+
+          const getJson = (url) => new Promise((resolve, reject) => {
+            https.get(url, { headers: { 'User-Agent': 'TailstrikeBrowser-VersionCheck' } }, (res) => {
+              let b = '';
+              res.setEncoding('utf8');
+              res.on('data', (c) => b += c);
+              res.on('end', () => {
+                try { resolve(JSON.parse(b)); } catch (e) { reject(e); }
+              });
+            }).on('error', reject);
+          });
+
+          (async () => {
+            const el = await getJson('https://registry.npmjs.org/electron/latest');
+            const cl = await getJson('https://api.github.com/repos/castlabs/electron-releases/releases/latest');
+            console.log(`Pinned electron: ${pinnedElectron} | Latest npm: ${el.version}`);
+            console.log(`Pinned Castlabs: ${pinnedCastlabs} | Latest Castlabs: ${cl.tag_name}`);
+            if (pinnedElectron.replace(/^[\^~]/, '') !== el.version) {
+              console.log(`::notice::Newer Electron available: ${el.version} (pinned: ${pinnedElectron})`);
+            }
+            if (pinnedCastlabs !== 'none' && cl.tag_name && !cl.tag_name.includes(pinnedCastlabs)) {
+              console.log(`::notice::Newer Castlabs ECS release available: ${cl.tag_name} (pinned: ${pinnedCastlabs})`);
+            }
+          })().catch((e) => { console.error(e); process.exit(0); });
+          EOF

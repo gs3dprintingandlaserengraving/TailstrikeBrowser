@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600&display=swap" rel="stylesheet" />
+  <title>File Viewer — TailstrikeBrowser</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #05080f; color: #f8fafc;
+      font-family: 'Exo 2', 'Segoe UI Variable Text', system-ui, sans-serif;
+      display: flex; flex-direction: column;
+    }
+    .topbar {
+      height: 46px; padding: 0 12px; flex-shrink: 0;
+      background: linear-gradient(90deg, #07142e 0%, #0b2458 58%, #062834 100%);
+      border-bottom: 1px solid rgba(0, 245, 212, 0.38);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .brand { font-size: 13px; font-weight: 600; color: #00f5d4; white-space: nowrap; }
+    .path-pill {
+      max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-size: 11.5px; color: #bfdbfe; background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 999px; padding: 3px 10px;
+    }
+    .dirty-dot { color: #facc15; font-size: 12px; display: none; }
+    .dirty-dot.show { display: inline; }
+    .spacer { flex: 1; }
+    .btn {
+      height: 28px; padding: 0 10px; border-radius: 7px; cursor: pointer;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      background: rgba(15, 38, 82, 0.56); color: #f8fafc;
+      font-family: inherit; font-size: 11.5px; font-weight: 500;
+      transition: all 0.14s ease; white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { border-color: #00f5d4; background: rgba(37, 99, 235, 0.48); }
+    .btn.active { border-color: #00f5d4; background: rgba(0, 245, 212, 0.22); }
+    .btn.primary { background: linear-gradient(135deg, #00d4c8, #2563eb); border-color: #00f5d4; color: #04131c; font-weight: 600; }
+    .find-bar {
+      display: none; padding: 6px 12px; gap: 8px; align-items: center;
+      background: #081226; border-bottom: 1px solid rgba(59, 130, 246, 0.28);
+      flex-shrink: 0;
+    }
+    .find-bar.open { display: flex; }
+    .find-input {
+      width: 240px; padding: 4px 9px; border-radius: 6px;
+      border: 1px solid rgba(59, 130, 246, 0.42); background: #050d1e;
+      color: #f8fafc; font-family: inherit; font-size: 12px; outline: none;
+    }
+    .find-input:focus { border-color: #00f5d4; }
+    .find-info { font-size: 11px; color: #93c5fd; }
+    .editor-wrap {
+      flex: 1; display: flex; overflow: hidden; background: #050a16;
+      font-family: 'Cascadia Code', 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 13px; line-height: 1.55;
+    }
+    .gutter {
+      width: 52px; padding: 12px 8px 12px 4px; text-align: right;
+      color: #64748b; background: #071022; border-right: 1px solid rgba(59, 130, 246, 0.2);
+      overflow: hidden; white-space: pre; flex-shrink: 0; user-select: none;
+    }
+    #editor {
+      flex: 1; width: 100%; height: 100%; border: none; outline: none; resize: none;
+      padding: 12px 14px; background: transparent; color: #e2e8f0;
+      font-family: inherit; font-size: inherit; line-height: inherit;
+      white-space: pre; overflow: auto; tab-size: 2;
+    }
+    #editor.wrap { white-space: pre-wrap; word-break: break-word; }
+    .statusbar {
+      height: 24px; padding: 0 12px; flex-shrink: 0;
+      background: #071022; border-top: 1px solid rgba(59, 130, 246, 0.25);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; color: #93c5fd;
+    }
+  
+    /* ===== Boosted Neon-Teal Tool Page Theme ===== */
+    body {
+      background: radial-gradient(circle at 18% 8%, rgba(0, 212, 200, 0.14), transparent 46%),
+                  radial-gradient(circle at 86% 92%, rgba(37, 99, 235, 0.12), transparent 46%),
+                  #050a14 !important;
+    }
+    header, .topbar, .toolbar {
+      background: linear-gradient(90deg, rgba(0, 212, 200, 0.12) 0%, rgba(7, 16, 30, 0.96) 65%, rgba(37, 99, 235, 0.10) 100%) !important;
+      border-bottom: 1px solid rgba(0, 229, 214, 0.36) !important;
+    }
+    button.primary, .btn-primary, .btn.primary {
+      background: rgba(0, 229, 214, 0.20) !important;
+      border-color: #00e5d6 !important;
+      color: #f0fdfa !important;
+      box-shadow: 0 0 10px rgba(0, 229, 214, 0.22) !important;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: #00e5d6 !important;
+      box-shadow: 0 0 0 2px rgba(0, 229, 214, 0.18) !important;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #050a14; }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 212, 200, 0.44); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #00e5d6; }
+
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">File Viewer</span>
+    <span id="path-pill" class="path-pill">Untitled</span>
+    <span id="dirty-dot" class="dirty-dot" title="Unsaved changes">&#9679;</span>
+    <div class="spacer"></div>
+    <button id="btn-wrap" class="btn" type="button">Word Wrap</button>
+    <button id="btn-find" class="btn" type="button">Find</button>
+    <button id="btn-copy" class="btn" type="button">Copy All</button>
+    <button id="btn-save" class="btn primary" type="button">Save</button>
+    <button id="btn-save-as" class="btn" type="button">Save As</button>
+  </header>
+  <div id="find-bar" class="find-bar">
+    <input id="find-input" class="find-input" type="text" placeholder="Find in file..." />
+    <button id="find-next" class="btn" type="button">Next</button>
+    <span id="find-info" class="find-info"></span>
+    <button id="find-close" class="btn" type="button">Close</button>
+  </div>
+  <div class="editor-wrap">
+    <div id="gutter" class="gutter">1</div>
+    <textarea id="editor" spellcheck="false" autocomplete="off"></textarea>
+  </div>
+  <footer class="statusbar">
+    <span id="status-msg">Ready</span>
+    <span id="status-meta">0 lines &middot; 0 chars</span>
+  </footer>
+
+  <script>
+    const pathPill = document.getElementById('path-pill');
+    const dirtyDot = document.getElementById('dirty-dot');
+    const btnWrap = document.getElementById('btn-wrap');
+    const btnFind = document.getElementById('btn-find');
+    const btnCopy = document.getElementById('btn-copy');
+    const btnSave = document.getElementById('btn-save');
+    const btnSaveAs = document.getElementById('btn-save-as');
+    const findBar = document.getElementById('find-bar');
+    const findInput = document.getElementById('find-input');
+    const findNext = document.getElementById('find-next');
+    const findInfo = document.getElementById('find-info');
+    const findClose = document.getElementById('find-close');
+    const gutter = document.getElementById('gutter');
+    const editor = document.getElementById('editor');
+    const statusMsg = document.getElementById('status-msg');
+    const statusMeta = document.getElementById('status-meta');
+
+    let currentPath = '';
+    let isDirty = false;
+    let lastSearchPos = 0;
+
+    function updateMeta() {
+      const text = editor.value || '';
+      const lines = text.split('\n').length;
+      const nums = [];
+      for (let i = 1; i <= lines; i++) nums.push(i);
+      gutter.textContent = nums.join('\n');
+      statusMeta.textContent = `${lines} lines · ${text.length} chars`;
+    }
+
+    function setDirty(flag) {
+      isDirty = Boolean(flag);
+      dirtyDot.classList.toggle('show', isDirty);
+    }
+
+    editor.addEventListener('input', () => {
+      setDirty(true);
+      updateMeta();
+    });
+    editor.addEventListener('scroll', () => {
+      gutter.scrollTop = editor.scrollTop;
+    });
+
+    btnWrap.addEventListener('click', () => {
+      const wrapped = editor.classList.toggle('wrap');
+      btnWrap.classList.toggle('active', wrapped);
+    });
+
+    btnCopy.addEventListener('click', async () => {
+      await window.cbTool.copyText(editor.value);
+      statusMsg.textContent = 'Copied all text to clipboard';
+    });
+
+    btnSave.addEventListener('click', async () => {
+      if (!currentPath) {
+        btnSaveAs.click();
+        return;
+      }
+      const res = await window.cbTool.saveLocalFile({ filePath: currentPath, content: editor.value });
+      if (res && res.ok) {
+        setDirty(false);
+        statusMsg.textContent = 'Saved ' + (res.fileName || currentPath);
+      } else {
+        statusMsg.textContent = (res && res.error) || 'Save failed';
+      }
+    });
+
+    btnSaveAs.addEventListener('click', async () => {
+      const defaultName = currentPath ? currentPath.split(/[\\/]/).pop() : 'untitled.txt';
+      const res = await window.cbTool.saveLocalFileAs({ content: editor.value, defaultName });
+      if (res && res.ok) {
+        currentPath = res.filePath || currentPath;
+        pathPill.textContent = res.fileName || currentPath;
+        pathPill.title = currentPath;
+        setDirty(false);
+        statusMsg.textContent = 'Saved as ' + (res.fileName || currentPath);
+      }
+    });
+
+    function runFind() {
+      const q = findInput.value;
+      if (!q) { findInfo.textContent = ''; return; }
+      const lower = editor.value.toLowerCase();
+      const ql = q.toLowerCase();
+      let idx = lower.indexOf(ql, lastSearchPos);
+      if (idx === -1) idx = lower.indexOf(ql, 0);
+      if (idx === -1) {
+        findInfo.textContent = 'No match';
+        return;
+      }
+      editor.focus();
+      editor.setSelectionRange(idx, idx + q.length);
+      lastSearchPos = idx + q.length;
+      findInfo.textContent = `Match at offset ${idx}`;
+    }
+
+    btnFind.addEventListener('click', () => {
+      findBar.classList.toggle('open');
+      if (findBar.classList.contains('open')) findInput.focus();
+    });
+    findClose.addEventListener('click', () => findBar.classList.remove('open'));
+    findNext.addEventListener('click', runFind);
+    findInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') runFind();
+      if (e.key === 'Escape') findBar.classList.remove('open');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        btnSave.click();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        findBar.classList.add('open');
+        findInput.focus();
+      }
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const fileParam = params.get('path');
+    if (fileParam) {
+      window.cbTool.readLocalFile(fileParam).then((res) => {
+        if (res && res.ok) {
+          currentPath = res.filePath || fileParam;
+          pathPill.textContent = res.fileName || currentPath;
+          pathPill.title = currentPath;
+          document.title = `${res.fileName || 'File'} — TailstrikeBrowser`;
+          editor.value = typeof res.content === 'string' ? res.content : '';
+          setDirty(false);
+          updateMeta();
+          statusMsg.textContent = 'Loaded ' + (res.fileName || 'file');
+        } else {
+          statusMsg.textContent = (res && res.error) || 'Could not load file';
+        }
+      });
+    } else {
+      updateMeta();
+    }
+  </script>
+</body>
+</html>

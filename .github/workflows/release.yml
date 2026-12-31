@@ -1,0 +1,90 @@
+name: Build & Release TailstrikeBrowser
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Windows installer (unsigned or Castlabs VMP-signed)
+        shell: pwsh
+        env:
+          EVS_EMAIL: ${{ secrets.EVS_EMAIL }}
+          EVS_PASSWORD: ${{ secrets.EVS_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:EVS_EMAIL) -or [string]::IsNullOrWhiteSpace($env:EVS_PASSWORD)) {
+            Write-Host "Castlabs EVS secrets not configured — running unsigned build (--publish never)"
+            $env:SKIP_VMP_SIGN = '1'
+            npx --yes electron-builder --publish never
+          } else {
+            Write-Host "Castlabs EVS secrets detected — running signed build (--publish never)"
+            npx --yes electron-builder --publish never
+          }
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TailstrikeBrowser-Windows
+          path: dist/*.exe
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Linux AppImage & deb
+        run: npx --yes electron-builder --linux AppImage deb --publish never
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: TailstrikeBrowser-Linux
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+
+  publish-release:
+    needs: [build-windows, build-linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all built artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+
+      - name: Create / update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/**/*
