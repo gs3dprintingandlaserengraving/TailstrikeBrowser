@@ -1,4 +1,4 @@
-# TailstrikeBrowser (WebOS Edition)
+# TailstrikeBrowser
 
 A futuristic, Opera GX-inspired desktop web browser built with **Electron 45** (`BrowserWindow` + modern `WebContentsView`) in an obsidian black, electric cobalt blue, and neon teal palette, with the **WebOS** desktop environment built in as the default homepage and new tab page.
 
